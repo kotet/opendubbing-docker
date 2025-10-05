@@ -1,0 +1,48 @@
+{
+	"name": "${localWorkspaceFolderBasename}",
+	"build": {
+		"dockerfile": "Dockerfile",
+		"context": ".",
+	},
+	"mounts": [
+		"source=${localWorkspaceFolder}/.cache,target=/home/vscode/.cache,type=bind,consistency=cached"
+	],
+	"runArgs": [
+		"--gpus",
+		"all",
+		"--env-file=${localWorkspaceFolder}/.env",
+		// "--shm-size=8g",
+	],
+	"customizations": {
+		"vscode": {
+			"settings": {
+				"terminal.integrated.profiles.linux": {
+					"bash": {
+						"path": "bash"
+					},
+				},
+				"terminal.integrated.defaultProfile.linux": "bash",
+				"typescript.tsdk": "/workspaces/pointcloud-viewer/client/node_modules/typescript/lib",
+				"python.formatting.provider": "autopep8",
+				"editor.formatOnSave": true
+			},
+			"extensions": [
+				"ms-python.vscode-pylance",
+				"ms-python.python",
+				"charliermarsh.ruff",
+				"zxh404.vscode-proto3",
+				"visualstudioexptteam.vscodeintellicode",
+				"njpwerner.autodocstring",
+				"dbaeumer.vscode-eslint",
+				"redhat.vscode-yaml",
+				"syler.sass-indented",
+				"tamasfe.even-better-toml"
+			],
+		}
+	},
+	"updateRemoteUserUID": true,
+	"remoteUser": "vscode",
+	"features": {
+		"ghcr.io/devcontainers/features/docker-outside-of-docker": {}
+	}
+}

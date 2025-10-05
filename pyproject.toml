@@ -1,0 +1,9 @@
+[project]
+name = "opendubbing-docker"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.12"
+dependencies = [
+    "coqui-tts[ja]>=0.25.3",
+    "open-dubbing[coqui]>=0.2.3",
+]
