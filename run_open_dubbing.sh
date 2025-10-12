@@ -89,12 +89,17 @@ for input_path in "${input_files[@]}"; do
   safe_base=$(sanitize_for_tmp "$base")
   final_dir="${OUTPUT_DIR}/${base}"
 
-  expected_outputs=(
-    "${final_dir}/${base}.mp3"
-    "${final_dir}/${base}.mp4"
-    "${final_dir}/${base}_eng.srt"
-    "${final_dir}/${base}_jpn.srt"
+  declare -A rename_map=(
+    ["dubbed_audio_jpn.mp3"]="${base}.mp3"
+    ["dubbed_video_jpn.mp4"]="${base}.mp4"
+    ["eng.srt"]="${base}_eng.srt"
+    ["jpn.srt"]="${base}_jpn.srt"
   )
+
+  expected_outputs=()
+  for dest_name in "${rename_map[@]}"; do
+    expected_outputs+=("${final_dir}/${dest_name}")
+  done
 
   already_done=true
   for expected in "${expected_outputs[@]}"; do
@@ -154,13 +159,6 @@ for input_path in "${input_files[@]}"; do
   fi
 
   mkdir -p "$final_dir"
-
-  declare -A rename_map=(
-    ["dubbed_audio_jpn.mp3"]="${base}.mp3"
-    ["dubbed_video_jpn.mp4"]="${base}.mp4"
-    ["eng.srt"]="${base}_eng.srt"
-    ["jpn.srt"]="${base}_jpn.srt"
-  )
 
   for src_name in "${!rename_map[@]}"; do
     src_path="${work_output_dir}/${src_name}"
