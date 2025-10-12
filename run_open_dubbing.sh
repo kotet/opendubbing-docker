@@ -65,7 +65,7 @@ open_dubbing_args+=(
 extra_args=()
 if [ -n "${OPEN_DUBBING_EXTRA_ARGS:-}" ]; then
   # shellcheck disable=SC2206
-  extra_args=(${OPEN_DUBBING_EXTRA_ARGS})
+  read -r -a extra_args <<< "${OPEN_DUBBING_EXTRA_ARGS}"
   open_dubbing_args+=("${extra_args[@]}")
 fi
 
