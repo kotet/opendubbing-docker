@@ -113,6 +113,10 @@ for input_path in "${input_files[@]}"; do
     continue
   fi
 
+  # エラー処理フラグとエラーメッセージ
+  processing_success=true
+  error_message=""
+
   work_input_dir="${TMP_INPUT_ROOT}/${safe_base}"
   work_output_dir="${TMP_OUTPUT_ROOT}/${safe_base}"
   rm -rf "$work_input_dir" "$work_output_dir"
@@ -120,58 +124,69 @@ for input_path in "${input_files[@]}"; do
 
   processing_input="${work_input_dir}/${safe_base}.mp4"
 
+  # ファイル形式に応じた処理
   case "$lower_ext" in
     mp3)
       log "Converting '${filename}' (mp3) to temporary mp4."
-  if ! ffmpeg -y -hide_banner -loglevel warning -stats \
+      if ! ffmpeg -y -hide_banner -loglevel warning -stats \
         -f lavfi -i "color=c=black:s=640x480:r=30" \
         -i "$input_path" \
         -c:v libx264 -c:a aac -shortest "$processing_input"; then
-        log "Conversion failed for '${filename}'."
-        rm -rf "$work_input_dir" "$work_output_dir"
-        continue
+        processing_success=false
+        error_message="Conversion failed for '${filename}'."
       fi
       ;;
     mp4)
       log "Copying '${filename}' to temporary working directory."
       if ! cp -f -- "$input_path" "$processing_input"; then
-        log "Copy failed for '${filename}'."
-        rm -rf "$work_input_dir" "$work_output_dir"
-        continue
+        processing_success=false
+        error_message="Copy failed for '${filename}'."
       fi
       ;;
     *)
-      log "Skipping unsupported file '${filename}'."
-      rm -rf "$work_input_dir" "$work_output_dir"
-      continue
+      processing_success=false
+      error_message="Skipping unsupported file '${filename}'."
       ;;
   esac
 
-  log "Start processing '${filename}'."
+  # open-dubbingの実行
+  if [ "$processing_success" = true ]; then
+    log "Start processing '${filename}'."
+    
+    if ! uv run open-dubbing \
+      "${open_dubbing_args[@]}" \
+      --input_file "$processing_input" \
+      --output_directory "$work_output_dir"; then
+      processing_success=false
+      error_message="open-dubbing failed for '${filename}'."
+    fi
+  fi
 
-  if ! uv run open-dubbing \
-    "${open_dubbing_args[@]}" \
-    --input_file "$processing_input" \
-    --output_directory "$work_output_dir"; then
-    log "open-dubbing failed for '${filename}'."
+  # 出力ファイルの移動
+  if [ "$processing_success" = true ]; then
+    mkdir -p "$final_dir"
+
+    for src_name in "${!rename_map[@]}"; do
+      src_path="${work_output_dir}/${src_name}"
+      dest_path="${final_dir}/${rename_map[$src_name]}"
+      if [ -f "$src_path" ]; then
+        mv -f -- "$src_path" "$dest_path"
+      else
+        log "Warning: '${src_name}' not found for '${filename}'."
+      fi
+    done
+  fi
+
+  # エラー処理とクリーンアップ
+  if [ "$processing_success" = false ]; then
+    log "$error_message"
     rm -rf "$work_input_dir" "$work_output_dir"
     continue
   fi
 
-  mkdir -p "$final_dir"
-
-  for src_name in "${!rename_map[@]}"; do
-    src_path="${work_output_dir}/${src_name}"
-    dest_path="${final_dir}/${rename_map[$src_name]}"
-    if [ -f "$src_path" ]; then
-      mv -f -- "$src_path" "$dest_path"
-    else
-      log "Warning: '${src_name}' not found for '${filename}'."
-    fi
-  done
-
+  # 正常終了時のクリーンアップ
   rm -rf "$work_input_dir" "$work_output_dir"
-
+  
   log "Finished processing '${filename}'."
   processed_inputs=$((processed_inputs + 1))
 
