@@ -69,13 +69,11 @@ if [ -n "${OPEN_DUBBING_EXTRA_ARGS:-}" ]; then
   open_dubbing_args+=("${extra_args[@]}")
 fi
 
-found_inputs=0
 processed_inputs=0
 
 declare -a input_files=()
 if mapfile -d '' -t input_files < <(find "$INPUT_DIR" -maxdepth 1 -type f \( -iname '*.mp3' -o -iname '*.mp4' \) -print0 | sort -z); then
   if ((${#input_files[@]} > 0)); then
-    found_inputs=1
     log "Found ${#input_files[@]} input file(s):"
     for input_path in "${input_files[@]}"; do
       log " - $input_path"
@@ -181,7 +179,7 @@ for input_path in "${input_files[@]}"; do
 
 done
 
-if [ "$found_inputs" -eq 0 ]; then
+if ((${#input_files[@]} == 0)); then
   log "No mp3/mp4 files found in '${INPUT_DIR}'."
 elif [ "$processed_inputs" -eq 0 ]; then
   log "All mp3/mp4 files in '${INPUT_DIR}' already processed."
