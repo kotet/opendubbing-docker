@@ -85,7 +85,7 @@ for input_path in "${input_files[@]}"; do
   filename=$(basename "$input_path")
   base="${filename%.*}"
   extension="${filename##*.}"
-  lower_ext=$(printf '%s' "$extension" | tr '[:upper:]' '[:lower:]')
+  lower_ext="${extension,,}"
   safe_base=$(sanitize_for_tmp "$base")
   final_dir="${OUTPUT_DIR}/${base}"
 
